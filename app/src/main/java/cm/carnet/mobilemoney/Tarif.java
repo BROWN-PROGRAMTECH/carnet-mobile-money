@@ -22,7 +22,7 @@ public final class Tarif {
         /** Prix normal, même quand l'export est offert. */
         public int prixNormal;
         public boolean offert, possible;
-        /** Export inclus avec l'application Finances & budgets (version 0.11). */
+        /** Export inclus avec l'application Finances & budgets. */
         public boolean inclus;
         /** Solde après l'export. */
         public long soldeApres;

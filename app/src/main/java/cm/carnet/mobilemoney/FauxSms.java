@@ -3,7 +3,7 @@ package cm.carnet.mobilemoney;
 import java.util.Locale;
 
 /**
- * Détection des faux SMS de paiement (version 0.13), sur le téléphone, sans réseau ni IA. Gratuite pour tous.
+ * Détection des faux SMS de paiement, sur le téléphone, sans réseau ni IA. Gratuite pour tous.
  * Un vrai SMS Orange Money ou MoMo vient d'un expéditeur officiel (« OrangeMoney », « MobileMoney »…), jamais d'un
  * numéro ordinaire. Un SMS qui annonce un paiement reçu, avec un montant, mais envoyé par un numéro de téléphone est
  * presque toujours une arnaque : le client montre le SMS et repart avec la marchandise.
@@ -42,7 +42,7 @@ public final class FauxSms {
     }
 
     /**
-     * Niveau 2 (version 0.17) : paiement reçu d'un expéditeur officiel (OM ou MoMo) qui ne suit pas la chaîne des soldes.
+     * Niveau 2 : paiement reçu d'un expéditeur officiel (OM ou MoMo) qui ne suit pas la chaîne des soldes.
      * Un faux SMS (expéditeur imité) annonce un solde que l'escroc ne connaît pas ; un SMS renvoyé réutilise un ID déjà vu.
      * Renvoie la raison du doute, ou null si le paiement est cohérent (ou invérifiable faute de solde précédent).
      * @param soldePrecedent dernier solde connu de ce compte (centimes), ou null

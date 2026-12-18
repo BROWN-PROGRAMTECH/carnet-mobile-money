@@ -20,7 +20,7 @@ public final class Caisse {
 
     public static final String OM = "OM", MOMO = "MOMO", ESPECES = "ESPECES";
     /**
-     * Mode d'une dépense payée avec un argent suivi (retrait, salaire…), hors caisse espèces (version 0.10).
+     * Mode d'une dépense payée avec un argent suivi (retrait, salaire…), hors caisse espèces.
      * Sa source est la clé de l'opération qui a apporté cet argent.
      */
     public static final String SUIVI = "SUIVI";
@@ -31,13 +31,13 @@ public final class Caisse {
 
     // Entrées uniquement
     public static final String VENTE = "VENTE", APPORT = "APPORT", PRET_RECU = "PRET_RECU";
-    /** Une personne me rembourse ce que je lui avais prêté (créance). Version 0.10. */
+    /** Une personne me rembourse ce que je lui avais prêté (créance). */
     public static final String REMB_RECU = "REMB_RECU";
     // Sorties uniquement
     public static final String ACHAT = "ACHAT", CHARGE = "CHARGE", RETRAIT_PERSO = "RETRAIT_PERSO", REMB_PRET = "REMB_PRET";
-    /** Je prête de l'argent à quelqu'un (créance). Version 0.10. */
+    /** Je prête de l'argent à quelqu'un (créance). */
     public static final String PRET_ACCORDE = "PRET_ACCORDE";
-    /** Postes de charges (v0.9). CHARGE seul = « Autre charge » (et les charges classées avant la v0.9). */
+    /** Postes de charges. CHARGE seul = « Autre charge » (et les anciennes charges non détaillées). */
     public static final String CHARGE_LOYER = "CHARGE_LOYER", CHARGE_SALAIRE = "CHARGE_SALAIRE", CHARGE_TRANSPORT = "CHARGE_TRANSPORT",
             CHARGE_ENERGIE = "CHARGE_ENERGIE", CHARGE_TELECOM = "CHARGE_TELECOM", CHARGE_TAXES = "CHARGE_TAXES";
     public static final String[] POSTES_CHARGE = {CHARGE_LOYER, CHARGE_SALAIRE, CHARGE_TRANSPORT, CHARGE_ENERGIE, CHARGE_TELECOM, CHARGE_TAXES, CHARGE};
@@ -120,12 +120,12 @@ public final class Caisse {
         return (type > 0 ? PREFIXE_RECETTE : type < 0 ? PREFIXE_CHARGE : PREFIXE_HORS) + id;
     }
     // Entrées et sorties
-    /** Épargne ou tontine (version 0.17) : argent mis de côté (sortie) ou récupéré (entrée). Hors résultat. */
+    /** Épargne ou tontine : argent mis de côté (sortie) ou récupéré (entrée). Hors résultat. */
     public static final String EPARGNE = "EPARGNE";
     public static final String DON = "DON", TRANSFERT = "TRANSFERT", AUTRE = "AUTRE";
     /** Dépôt ou retrait d'un client sur un compte agent (classé automatiquement, entrée ou sortie). */
     public static final String AGENT = "AGENT";
-    /** Anciennes catégories (versions 0.3 à 0.6), converties à la lecture selon le sens de l'opération. */
+    /** Anciennes catégories (premières versions), converties à la lecture selon le sens de l'opération. */
     public static final String PAIEMENT = "PAIEMENT", PERSONNEL = "PERSONNEL";
 
     /** Toutes les catégories proposées, dans l'ordre des totaux et de l'export. */

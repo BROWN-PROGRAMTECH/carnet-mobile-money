@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Alertes WhatsApp (version 0.12) : ce que le téléphone d'une caisse signale au patron.
+ * Alertes WhatsApp : ce que le téléphone d'une caisse signale au patron.
  * Chaque alerte porte une clé unique (le serveur n'envoie jamais deux fois la même) et les paramètres du modèle
  * WhatsApp validé chez Meta :
  *  - bilan_du_soir   : {{1}} date, {{2}} caisse, {{3}} ventes, {{4}} dépenses, {{5}} résultat, {{6}} soldes, {{7}} à classer

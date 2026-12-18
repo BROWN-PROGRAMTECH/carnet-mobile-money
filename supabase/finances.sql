@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.9 : gestion des finances (budgets, autres avoirs, trésorerie).
+-- Carnet Mobile Money · gestion des finances (budgets, autres avoirs, trésorerie).
 -- À exécuter UNE fois dans Supabase → SQL Editor, après caisses.sql. Peut être relancé sans danger.
 
 -- Budget mensuel par poste de dépense, par caisse. Clé « caisse|poste » ; montants en centimes ; montant NULL = retiré.

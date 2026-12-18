@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.14 : forfaits modulables par le superadmin et promotions.
+-- Carnet Mobile Money · forfaits modulables par le superadmin et promotions.
 -- À exécuter UNE fois dans Supabase → SQL Editor, après ia.sql. Peut être relancé sans danger.
 --
 -- Forfaits : le superadmin crée, renomme, recompose et retire des packs ; règle le prix mensuel et le prix annuel
@@ -250,7 +250,7 @@ begin
     'prix', coalesce(v_prix, 0), 'fin', (extract(epoch from v_fin) * 1000)::bigint, 'periode', v_periode);
 end $$;
 
--- Ancienne signature (applications 0.11 à 0.13) : au mois.
+-- Ancienne signature (anciennes versions de l'application) : au mois.
 create or replace function public.activer_module(p_code text) returns json
 language sql security definer set search_path = public as $$ select public.activer_module(p_code, 'mois') $$;
 

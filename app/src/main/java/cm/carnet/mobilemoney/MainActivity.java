@@ -116,17 +116,17 @@ public class MainActivity extends Activity {
     private List<Caisse.Saisie> saisies = new ArrayList<>();
     private List<Caisse.Jour> jours = new ArrayList<>();
     private Caisse.Bilan bilan;
-    /** Soldes de la période affichée (version 0.15). */
+    /** Soldes de la période affichée. */
     private Soldes.Releve releve;
     /** Suivi de l'argent (cle opération → cle source) et dettes / créances. */
     private Map<String, String> liens = new HashMap<>();
     private List<Dettes.Engagement> engagements = new ArrayList<>();
     /** Écrans de détail de l'onglet Finances (null = fermé) ; personneOuverte "" = liste de toutes les personnes. */
     private String suiviOuvert, personneOuverte, categorieOuverte;
-    /** Applications (0.11) : état en mémoire, écran du catalogue, choix à l'inscription. */
+    /** Applications : état en mémoire, écran du catalogue, choix à l'inscription. */
     private Modules.Etat etatModules;
     private boolean applicationsOuvert, choixModules, alertesChargees;
-    /** Agent IA (0.13) : propositions de l'IA en ligne, conversation avec l'assistant. */
+    /** Agent IA : propositions de l'IA en ligne, conversation avec l'assistant. */
     private final Map<String, Classeur.Proposition> propositionsIa = new HashMap<>();
     private Map<String, Classeur.Proposition> propsCourantes = new HashMap<>();
     private boolean assistantOuvert, assistantAttente, analyseOuvert;
@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
         customTo = Store.prefLong(this, "fin", 0);
         if (period < 0 || period > CUSTOM || (period == CUSTOM && customTo <= 0)) period = 0;
         Crash.install(this);
-        // Version 0.9 : les SMS des banques n'étaient pas lus avant ; relecture complète de la messagerie, une seule fois.
+        // Les SMS des banques n'étaient pas lus par les anciennes versions : relecture complète de la messagerie, une seule fois.
         if (!Store.prefBool(this, "banques_lues", false)) {
             resetInbox();
             Store.saveFlag(this, "banques_lues", true);
@@ -367,7 +367,7 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Version 0.17 : recale le dernier solde connu de chaque compte (contrôle des paiements à la réception) sur le relevé
+     * Recale le dernier solde connu de chaque compte (contrôle des paiements à la réception) sur le relevé
      * complet, et calcule le seuil automatique du float agent (une journée moyenne de dépôts).
      */
     private void recalerChaine(Analyzer.Result r) {
@@ -827,6 +827,13 @@ public class MainActivity extends Activity {
             c.addView(row, fill());
         }
         c.addView(button("+ Nouvelle catégorie", false, v -> nouvelleCategorie()), fill());
+        LinearLayout imp = new LinearLayout(this);
+        imp.addView(small("Importer (Excel, CSV)", ACCENT, v -> choisirFichier(REQ_CATEGORIES)), weight(false));
+        imp.addView(small("Listes par métier", ACCENT, v -> listesMetier()), weight(false));
+        c.addView(imp, fill());
+        if (!mes.isEmpty()) c.addView(small("Exporter mes catégories (Excel)", INK, v -> creerFichier(REQ_CAT_EXPORT, "mes-categories.xlsx")));
+        c.addView(text("Fichier à importer : une colonne « Nom » et une colonne « Type » (Recette, Charge ou Hors résultat). "
+                + "Les catégories qui existent déjà sont ignorées.", 11, MUTED, false));
         TextView fournies = text((fourniesOuvert ? "▾" : "▸") + "  Masquer des catégories fournies", 14, ACCENT, true);
         fournies.setPadding(0, dp(8), 0, dp(4));
         fournies.setOnClickListener(v -> { fourniesOuvert = !fourniesOuvert; render(); });
@@ -1138,6 +1145,8 @@ public class MainActivity extends Activity {
     /** Affiche la page ; une erreur d'affichage est montrée et signalée au lieu de fermer l'application. */
     private void render() {
         if (!uiPrete) return;
+        // Code provisoire du service client : le nouveau code est demandé tant qu'il n'est pas choisi.
+        if (Cloud.configured() && Cloud.codeProvisoire(this) && !codeDemande) changerCode(true, null);
         try {
             renderPage();
         } catch (RuntimeException e) {
@@ -1429,7 +1438,7 @@ public class MainActivity extends Activity {
         return row;
     }
 
-    /** Soldes de la période : chaque compte au début et à la fin, et le total (version 0.15). */
+    /** Soldes de la période : chaque compte au début et à la fin, et le total. */
     private View soldesPeriodeCard(Soldes.Releve rv, String titre) {
         LinearLayout card = card();
         LinearLayout head = new LinearLayout(this);
@@ -2011,7 +2020,7 @@ public class MainActivity extends Activity {
         }
         page.addView(mc, fill());
 
-        // Entrées et sorties par catégorie, suivi de l'argent, dettes et créances (0.10).
+        // Entrées et sorties par catégorie, suivi de l'argent, dettes et créances.
         page.addView(entreesSortiesCard(b), fill());
         ajouterSuiviEtDettes(tr);
 
@@ -2358,6 +2367,7 @@ public class MainActivity extends Activity {
                     : ". Le classeur contient la synthèse, le journal de caisse, les opérations à classer, les espèces et les SMS à vérifier."), 12, MUTED, false));
         }
         page.addView(rep, fill());
+        if (!toutes) page.addView(modelesCard(), fill());
 
         if (w != null) {
             page.addView(portefeuilleCard(w), fill());
@@ -2610,6 +2620,8 @@ public class MainActivity extends Activity {
             b.addView(button("Sauvegarder maintenant", false, v -> syncNow()), weight(false));
             b.addView(button("Se déconnecter", false, v -> confirmSignOut()), weight(true));
             acc.addView(b, fill());
+            acc.addView(button("Changer mon code secret", false, v -> changerCode(false, null)), fill());
+            acc.addView(text("Code oublié ? Appelez le service client depuis votre numéro : il vous donnera un code provisoire.", 11, MUTED, false));
         }
         page.addView(acc, fill());
         if (Cloud.configured() && Cloud.loggedIn(this)) page.addView(applicationsCard(), fill());
@@ -3163,6 +3175,74 @@ public class MainActivity extends Activity {
         });
     }
 
+    private boolean codeDemande;
+
+    /**
+     * Changement du code secret. obligatoire : connexion avec un code provisoire du service client, le code saisi
+     * à la connexion sert d'ancien code et la fenêtre ne se ferme pas sans nouveau code (ou déconnexion).
+     */
+    private void changerCode(boolean obligatoire, String ancienConnu) {
+        if (codeDemande) return;
+        codeDemande = true;
+        LinearLayout form = column(8);
+        form.setPadding(dp(20), dp(8), dp(20), 0);
+        EditText ancien = new EditText(this);
+        ancien.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        ancien.setHint(obligatoire ? "Code provisoire reçu" : "Code secret actuel");
+        if (ancienConnu != null) ancien.setText(ancienConnu);
+        EditText nouveau = new EditText(this);
+        nouveau.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        nouveau.setHint("Nouveau code (6 caractères minimum)");
+        EditText confirme = new EditText(this);
+        confirme.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        confirme.setHint("Nouveau code, encore une fois");
+        if (obligatoire) form.addView(text("Vous vous êtes connecté avec un code provisoire donné par le service client. Choisissez maintenant votre propre code secret.", 13, INK, false));
+        if (ancienConnu == null) form.addView(ancien, fill());
+        form.addView(nouveau, fill());
+        form.addView(confirme, fill());
+        form.addView(text("N'utilisez jamais votre code Orange Money ou MoMo.", 12, BAD, true));
+        AlertDialog.Builder d = new AlertDialog.Builder(this)
+                .setTitle(obligatoire ? "Choisissez votre code secret" : "Changer mon code secret")
+                .setView(form)
+                .setCancelable(!obligatoire)
+                .setPositiveButton("Enregistrer", (x, y) -> {
+                    codeDemande = false;
+                    String a = ancien.getText().toString(), n = nouveau.getText().toString(), c = confirme.getText().toString();
+                    if (!n.equals(c)) { notice("Les deux nouveaux codes ne sont pas identiques.", 2); if (obligatoire) changerCode(true, ancienConnu); return; }
+                    notice("Enregistrement du nouveau code…", 0);
+                    io.execute(() -> {
+                        String msg;
+                        int niv;
+                        try {
+                            Cloud.changerCode(this, a, n);
+                            msg = "Nouveau code secret enregistré. Utilisez-le pour vous connecter sur vos autres téléphones.";
+                            niv = 1;
+                        } catch (Cloud.CloudException e) {
+                            msg = e.getMessage();
+                            niv = 2;
+                        }
+                        final String fm = msg;
+                        final int fn = niv;
+                        runOnUiThread(() -> {
+                            notice(fm, fn);
+                            if (fn == 2 && Cloud.codeProvisoire(this)) changerCode(true, ancienConnu);
+                            else render();
+                        });
+                    });
+                });
+        if (obligatoire) {
+            d.setNegativeButton("Se déconnecter", (x, y) -> io.execute(() -> {
+                SyncJob.cancel(this);
+                Cloud.signOut(this);
+                runOnUiThread(() -> { codeDemande = false; notice("Déconnecté. Reconnectez-vous avec le code provisoire pour choisir votre code.", 0); render(); });
+            }));
+        } else {
+            d.setNegativeButton("Annuler", (x, y) -> codeDemande = false);
+            d.setOnCancelListener(x -> codeDemande = false);
+        }
+        d.show();
+    }
+
     private void doAuth(boolean create, String phoneText, String secret) {
         String p9 = Cloud.phone9(phoneText);
         if (p9 == null) { notice("Numéro invalide : saisissez un numéro camerounais à 9 chiffres (6XXXXXXXX).", 2); return; }
@@ -3195,6 +3275,7 @@ public class MainActivity extends Activity {
                 if (n != 2 && etatModules.aChoisir()) { choixModules = true; profilChoisi = -1; cochees.clear(); }
                 notice(m, n);
                 reload(false);
+                if (n != 2 && Cloud.codeProvisoire(this)) changerCode(true, secret);
             });
         });
     }
@@ -3291,7 +3372,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ---------- Applications à la carte (0.11) ----------
+    // ---------- Applications à la carte ----------
 
     /** État des applications (relu après chaque synchronisation ou activation). */
     private Modules.Etat mods() {
@@ -3480,7 +3561,7 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    // ---------- Agent IA (0.13) ----------
+    // ---------- Agent IA ----------
 
     /** Propositions de catégorie pour les opérations à classer : apprises sur le téléphone, complétées par l'IA. */
     private Map<String, Classeur.Proposition> propositions() {
@@ -3591,7 +3672,7 @@ public class MainActivity extends Activity {
     }
 
     /** Bandeau rouge après un faux SMS de paiement (48 heures, ou jusqu'à fermeture). */
-    /** Paiement reçu non confirmé (version 0.17) : vérifié et bon, ou faux à écarter. */
+    /** Paiement reçu non confirmé : vérifié et bon, ou faux à écarter. */
     private View alerteDouteux(Txn t) {
         LinearLayout b = column(4);
         b.setBackground(box(BAD_BG, 0, 10));
@@ -3643,7 +3724,7 @@ public class MainActivity extends Activity {
 
     // ----- Assistant qui répond -----
 
-    // ----- Float agent (0.17) -----
+    // ----- Float agent -----
 
     private View floatCard() {
         long now = System.currentTimeMillis();
@@ -3712,7 +3793,7 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    // ----- Épargne et tontines (0.17, gratuites) -----
+    // ----- Épargne et tontines (gratuites) -----
 
     private boolean epargneOuvert;
     private String projetOuvert;
@@ -4118,7 +4199,7 @@ public class MainActivity extends Activity {
         page.addView(l, fill());
     }
 
-    // ----- Application Analyse (0.16) -----
+    // ----- Application Analyse -----
 
     private Analyse.Rapport rapportAnalyse;
     private String cleAnalyse = "";
@@ -4503,7 +4584,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ---------- Alertes WhatsApp (0.12) ----------
+    // ---------- Alertes WhatsApp ----------
 
     /** Carte de l'onglet Compte : destinataires, choix des alertes, envoi d'essai. */
     private View alertesCard() {
@@ -4984,7 +5065,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ---------- Recharge en un geste (0.10) ----------
+    // ---------- Recharge en un geste ----------
 
     /** Ouvre le menu de l'opérateur (code USSD) : le client paie avec son code secret, que l'application ne voit jamais. */
     private void payerRecharge(Cloud.Portefeuille w) {
@@ -5863,6 +5944,359 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    // ----- Modèles d'export Excel et import des catégories -----
+
+    private static final int REQ_MODELE = 3, REQ_EXEMPLE = 4, REQ_CATEGORIES = 5, REQ_CAT_EXPORT = 6;
+    private static final int MODELE_MAX = 400 * 1024;
+
+    private Store.ModeleExport modeleChoisi() {
+        String id = Store.pref(this, "modele_choisi", "");
+        if (id.isEmpty() || !actif(Modules.FINANCES)) return null;
+        for (Store.ModeleExport m : Store.get(this).modeles()) if (m.id.equals(id)) return m;
+        return null;
+    }
+
+    private View modelesCard() {
+        LinearLayout c = card();
+        c.addView(text("Modèle du fichier Excel", 16, INK, true));
+        if (!actif(Modules.FINANCES)) {
+            c.addView(text("Avec Finances & budgets, exportez dans votre propre modèle Excel (votre logo, vos colonnes, vos couleurs) : "
+                    + "pour votre comptable, votre banque ou votre association.", 13, MUTED, false));
+            if (acces(Modules.FINANCES) == Modules.Acces.ABSENT) c.addView(small("Découvrir Finances & budgets", ACCENT, v -> activer(Modules.FINANCES)));
+            return c;
+        }
+        List<Store.ModeleExport> ms = Store.get(this).modeles();
+        Store.ModeleExport choisi = modeleChoisi();
+        c.addView(choixModele("Rapport standard Carnet", "Synthèse, journal avec les soldes, catégories, finances…", choisi == null, null));
+        for (Store.ModeleExport m : ms) c.addView(choixModele(m.nom, "Votre modèle · " + (m.fichier.length() * 3 / 4 / 1024 + 1) + " Ko", choisi != null && choisi.id.equals(m.id), m));
+        LinearLayout act = new LinearLayout(this);
+        act.addView(small("+ Importer un modèle", ACCENT, v -> choisirFichier(REQ_MODELE)), weight(false));
+        act.addView(small("Modèle d'exemple", INK, v -> creerFichier(REQ_EXEMPLE, "modele-carnet.xlsx")), weight(false));
+        c.addView(act, fill());
+        TextView aide = text((aideModeleOuverte ? "▾" : "▸") + "  Comment préparer un modèle", 13, ACCENT, true);
+        aide.setOnClickListener(v -> { aideModeleOuverte = !aideModeleOuverte; render(); });
+        c.addView(aide, fill());
+        if (aideModeleOuverte) {
+            c.addView(text("1. Dans Excel, préparez votre feuille (titre, logo, couleurs, titres de colonnes).\n"
+                    + "2. Sous les titres, écrivez une ligne de balises entre accolades, par exemple {date}, {categorie}, {entree}, {sortie}, {solde}. "
+                    + "Cette ligne sera répétée pour chaque opération, avec sa mise en forme ; ce qui est en dessous (totaux, signature) descend.\n"
+                    + "3. Ailleurs, des balises de résumé : {periode}, {ventes}, {resultat}, {cloture}…\n"
+                    + "4. Filtre facultatif dans une feuille : {filtre:entrees}, {filtre:sorties}, {filtre:om}, {filtre:momo}, {filtre:especes}.\n"
+                    + "Vous avez déjà un fichier sans balises ? Importez-le : l'application reconnaît les titres (Date, Libellé, Débit, Crédit, Solde…) et vous demande de confirmer.", 12, INK, false));
+            StringBuilder b = new StringBuilder("Une ligne par opération : ");
+            for (int i = 0; i < Modele.CHAMPS.length; i++) b.append(i > 0 ? ", " : "").append("{").append(Modele.CHAMPS[i][0]).append("}");
+            b.append("\nN'importe où : ");
+            for (int i = 0; i < Modele.RESUME.length; i++) b.append(i > 0 ? ", " : "").append("{").append(Modele.RESUME[i][0]).append("}");
+            TextView liste = text(b.toString(), 11, MUTED, false);
+            liste.setTextIsSelectable(true);
+            c.addView(liste, fill());
+        }
+        return c;
+    }
+
+    private boolean aideModeleOuverte;
+
+    private View choixModele(String nom, String detail, boolean on, Store.ModeleExport m) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(10), dp(8), dp(10), dp(8));
+        row.setBackground(box(on ? GOOD_BG : SURFACE, on ? ACCENT : LINE, 10));
+        LinearLayout info = column(1);
+        info.addView(text((on ? "●  " : "○  ") + nom, 14, on ? ACCENT : INK, on));
+        info.addView(text(detail, 11, MUTED, false));
+        row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (m != null) row.addView(small("⋯", INK, v -> gererModele(m)));
+        row.setOnClickListener(v -> { Store.savePref(this, "modele_choisi", m == null ? "" : m.id); render(); });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(6);
+        row.setLayoutParams(lp);
+        return row;
+    }
+
+    private void gererModele(Store.ModeleExport m) {
+        new AlertDialog.Builder(this)
+                .setTitle(m.nom)
+                .setItems(new String[] {"Renommer", "Supprimer"}, (d, i) -> {
+                    if (i == 0) nommerModele(m.nom, nom -> { m.nom = nom; enregistrerModele(m, "Modèle renommé."); });
+                    else new AlertDialog.Builder(this)
+                            .setTitle("Supprimer « " + m.nom + " » ?")
+                            .setMessage("Il disparaît de tous les téléphones du compte. Vos opérations ne changent pas.")
+                            .setPositiveButton("Supprimer", (x, y) -> {
+                                m.annule = true;
+                                if (m.id.equals(Store.pref(this, "modele_choisi", ""))) Store.savePref(this, "modele_choisi", "");
+                                enregistrerModele(m, "Modèle supprimé.");
+                            })
+                            .setNegativeButton("Annuler", null)
+                            .show();
+                })
+                .show();
+    }
+
+    private void nommerModele(String defaut, java.util.function.Consumer<String> ok) {
+        EditText f = new EditText(this);
+        f.setSingleLine(true);
+        f.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        f.setHint("ex. Pour mon comptable");
+        f.setText(defaut);
+        LinearLayout box = column(0);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(f, fill());
+        new AlertDialog.Builder(this)
+                .setTitle("Nom du modèle")
+                .setView(box)
+                .setPositiveButton("Enregistrer", (d, w) -> {
+                    String n = f.getText().toString().trim();
+                    ok.accept(n.isEmpty() ? "Mon modèle" : n.length() > 40 ? n.substring(0, 40) : n);
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    private void enregistrerModele(Store.ModeleExport m, String message) {
+        io.execute(() -> {
+            Store.get(this).setModele(m);
+            SyncJob.soon(this);
+            runOnUiThread(() -> { notice(message, 1); render(); });
+        });
+    }
+
+    private void choisirFichier(int req) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, req == REQ_CATEGORIES
+                ? new String[] {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv", "text/comma-separated-values", "text/plain", "application/csv"}
+                : new String[] {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+        startActivityForResult(i, req);
+    }
+
+    private void creerFichier(int req, String nom) {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        i.putExtra(Intent.EXTRA_TITLE, nom);
+        startActivityForResult(i, req);
+    }
+
+    private byte[] lireUri(Uri uri) throws java.io.IOException {
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) throw new java.io.IOException("Fichier illisible.");
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                bos.write(buf, 0, n);
+                if (bos.size() > Xlsx.MAX) throw new java.io.IOException("Fichier trop gros (2 Mo au plus).");
+            }
+            return bos.toByteArray();
+        }
+    }
+
+    private void ecrireUri(Uri uri, byte[] b, String message) {
+        io.execute(() -> {
+            String msg = message;
+            int niv = 1;
+            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                os.write(b);
+            } catch (Exception e) {
+                msg = "Enregistrement impossible : " + e.getMessage();
+                niv = 2;
+            }
+            final String fm = msg;
+            final int fn = niv;
+            runOnUiThread(() -> notice(fm, fn));
+        });
+    }
+
+    /** Résultats des sélecteurs de fichiers (modèles, catégories) ; renvoie true si traité. */
+    private boolean resultatFichier(int code, Uri uri) {
+        switch (code) {
+            case REQ_EXEMPLE:
+                io.execute(() -> {
+                    try {
+                        byte[] b = Modele.exemple();
+                        runOnUiThread(() -> ecrireUri(uri, b, "Modèle d'exemple enregistré : ouvrez-le dans Excel, modifiez-le, puis importez-le."));
+                    } catch (Exception e) {
+                        runOnUiThread(() -> notice("Erreur : " + e.getMessage(), 2));
+                    }
+                });
+                return true;
+            case REQ_CAT_EXPORT:
+                io.execute(() -> {
+                    try {
+                        byte[] b = ImportCategories.exporter(Caisse.creees());
+                        runOnUiThread(() -> ecrireUri(uri, b, "Catégories exportées : " + Caisse.creees().size() + "."));
+                    } catch (Exception e) {
+                        runOnUiThread(() -> notice("Erreur : " + e.getMessage(), 2));
+                    }
+                });
+                return true;
+            case REQ_MODELE:
+                notice("Lecture du modèle…", 0);
+                io.execute(() -> {
+                    try {
+                        byte[] b = lireUri(uri);
+                        Modele.Examen e = Modele.examiner(b);
+                        String nom = nomFichier(uri);
+                        runOnUiThread(() -> modeleLu(b, e, nom));
+                    } catch (Exception ex) {
+                        runOnUiThread(() -> notice(ex.getMessage() == null ? "Fichier illisible." : ex.getMessage(), 2));
+                    }
+                });
+                return true;
+            case REQ_CATEGORIES:
+                io.execute(() -> {
+                    try {
+                        ImportCategories.Resultat r = ImportCategories.lire(lireUri(uri));
+                        runOnUiThread(() -> apercuCategories("Importer des catégories", r));
+                    } catch (Exception ex) {
+                        runOnUiThread(() -> notice(ex.getMessage() == null ? "Fichier illisible." : ex.getMessage(), 2));
+                    }
+                });
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private String nomFichier(Uri uri) {
+        String s = uri.getLastPathSegment();
+        if (s == null) return "Mon modèle";
+        s = s.substring(s.lastIndexOf('/') + 1).replaceAll("(?i)\\.xlsx$", "");
+        return s.isEmpty() ? "Mon modèle" : s;
+    }
+
+    private void modeleLu(byte[] b, Modele.Examen e, String nom) {
+        if (e.balises) {
+            String detail = (e.lignesBalisees > 0 ? e.lignesBalisees + " tableau(x) d'opérations" : "aucune ligne d'opération")
+                    + (e.resumes > 0 ? ", " + e.resumes + " balise(s) de résumé" : "")
+                    + (e.inconnues.isEmpty() ? "" : ".\n⚠ Balises inconnues, laissées vides : {" + String.join("}, {", e.inconnues) + "}");
+            notice("Modèle reconnu : " + detail, 1);
+            sauverModele(b, nom);
+            return;
+        }
+        if (e.proposition.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Modèle non reconnu")
+                    .setMessage("Aucune balise ({date}, {montant}…) ni titre de colonne connu (Date, Libellé, Débit, Crédit, Solde…) dans ce fichier.\n\n"
+                            + "Téléchargez le modèle d'exemple pour voir comment faire.")
+                    .setPositiveButton("Modèle d'exemple", (d, w) -> creerFichier(REQ_EXEMPLE, "modele-carnet.xlsx"))
+                    .setNegativeButton("Fermer", null)
+                    .show();
+            return;
+        }
+        correspondances(b, e, nom, new java.util.TreeMap<>(e.proposition));
+    }
+
+    /** Mode reconnaissance : l'utilisateur confirme ou corrige le champ de chaque colonne. */
+    private void correspondances(byte[] b, Modele.Examen e, String nom, java.util.TreeMap<Integer, String> choix) {
+        LinearLayout form = column(4);
+        form.setPadding(dp(20), dp(8), dp(20), 0);
+        form.addView(text("Tableau trouvé dans la feuille « " + e.feuille.nom + " », ligne " + e.entete
+                + ". Les lignes en dessous seront remplacées par vos opérations. Touchez une colonne pour changer ce qu'elle reçoit.", 12, MUTED, false));
+        AlertDialog[] dlg = new AlertDialog[1];
+        for (Map.Entry<Integer, String> t : e.titres.entrySet()) {
+            int col = t.getKey();
+            String champ = choix.get(col);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(7), 0, dp(7));
+            row.addView(text(Xlsx.lettres(col) + " · " + t.getValue(), 14, INK, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            row.addView(text(champ == null ? "laissée vide  ▾" : Modele.libelle(champ) + "  ▾", 13, champ == null ? MUTED : ACCENT, champ != null));
+            row.setOnClickListener(v -> {
+                String[] noms = new String[Modele.CHAMPS.length + 1];
+                noms[0] = "(laisser vide)";
+                for (int i = 0; i < Modele.CHAMPS.length; i++) noms[i + 1] = Modele.CHAMPS[i][1];
+                new AlertDialog.Builder(this).setTitle(t.getValue()).setItems(noms, (d, i) -> {
+                    if (i == 0) choix.remove(col); else choix.put(col, Modele.CHAMPS[i - 1][0]);
+                    if (dlg[0] != null) dlg[0].dismiss();
+                    correspondances(b, e, nom, choix);
+                }).show();
+            });
+            form.addView(row, fill());
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(form);
+        dlg[0] = new AlertDialog.Builder(this)
+                .setTitle("Colonnes reconnues")
+                .setView(sv)
+                .setPositiveButton("Créer le modèle", (d, w) -> {
+                    if (choix.isEmpty()) { notice("Choisissez au moins une colonne.", 2); return; }
+                    io.execute(() -> {
+                        try {
+                            byte[] pret = Modele.preparer(b, e, choix);
+                            runOnUiThread(() -> sauverModele(pret, nom));
+                        } catch (Exception ex) {
+                            runOnUiThread(() -> notice("Préparation impossible : " + ex.getMessage(), 2));
+                        }
+                    });
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    private void sauverModele(byte[] b, String nom) {
+        if (b.length > MODELE_MAX) { notice("Modèle trop gros (400 Ko au plus) : retirez les images lourdes ou les feuilles inutiles.", 2); return; }
+        nommerModele(nom, n -> {
+            Store.ModeleExport m = new Store.ModeleExport();
+            m.id = java.util.UUID.randomUUID().toString();
+            m.nom = n;
+            m.fichier = java.util.Base64.getEncoder().encodeToString(b);
+            Store.savePref(this, "modele_choisi", m.id);
+            enregistrerModele(m, "Modèle « " + n + " » enregistré et choisi pour vos exports.");
+        });
+    }
+
+    /** Aperçu avant import : chaque catégorie peut être décochée. */
+    private void apercuCategories(String titre, ImportCategories.Resultat r) {
+        if (r.nouvelles.isEmpty()) {
+            new AlertDialog.Builder(this).setTitle(titre)
+                    .setMessage("Aucune nouvelle catégorie." + (r.ignorees.isEmpty() ? "" : "\n\n" + String.join("\n", r.ignorees)))
+                    .setPositiveButton("Fermer", null).show();
+            return;
+        }
+        LinearLayout form = column(2);
+        form.setPadding(dp(20), dp(8), dp(20), 0);
+        List<CheckBox> cases = new ArrayList<>();
+        for (ImportCategories.Proposee p : r.nouvelles) {
+            CheckBox cb = new CheckBox(this);
+            cb.setText(p.nom + " · " + p.typeTexte());
+            cb.setChecked(true);
+            cases.add(cb);
+            form.addView(cb, fill());
+        }
+        if (!r.ignorees.isEmpty()) form.addView(text("Ignorées :\n" + String.join("\n", r.ignorees), 12, MUTED, false));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(form);
+        new AlertDialog.Builder(this)
+                .setTitle(titre)
+                .setView(sv)
+                .setPositiveButton("Importer", (d, w) -> {
+                    List<Caisse.Perso> liste = new ArrayList<>();
+                    for (int i = 0; i < cases.size(); i++) if (cases.get(i).isChecked()) liste.add(r.nouvelles.get(i).perso());
+                    if (liste.isEmpty()) return;
+                    for (Caisse.Perso p : liste) Caisse.ajouterPerso(p);
+                    io.execute(() -> {
+                        Store st = Store.get(this);
+                        for (Caisse.Perso p : liste) st.setCategoriePerso(p);
+                        SyncJob.soon(this);
+                        runOnUiThread(() -> { notice(liste.size() + " catégorie(s) ajoutée(s).", 1); render(); });
+                    });
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    private void listesMetier() {
+        String[] noms = new String[ImportCategories.METIERS.length];
+        for (int i = 0; i < noms.length; i++) noms[i] = ImportCategories.METIERS[i][0] + " — " + ImportCategories.METIERS[i][1];
+        new AlertDialog.Builder(this)
+                .setTitle("Catégories toutes prêtes")
+                .setItems(noms, (d, i) -> apercuCategories(ImportCategories.METIERS[i][0], ImportCategories.metier(i, ImportCategories.existants())))
+                .setNegativeButton("Fermer", null)
+                .show();
+    }
+
     // ---------- Export Excel ----------
 
     private void lancerExport() {
@@ -5914,14 +6348,18 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        i.putExtra(Intent.EXTRA_TITLE, (exportToutes ? "toutes-mes-caisses-" : "caisse-mobile-money-") + day + ".xlsx");
+        Store.ModeleExport mo = exportToutes ? null : modeleChoisi();
+        String base = mo != null ? mo.nom.replaceAll("[^\\p{L}\\p{N} _-]", "").trim().replace(' ', '-').toLowerCase(Locale.FRANCE) + "-" : null;
+        i.putExtra(Intent.EXTRA_TITLE, (exportToutes ? "toutes-mes-caisses-" : base != null && base.length() > 1 ? base : "caisse-mobile-money-") + day + ".xlsx");
         startActivityForResult(i, REQ_XLSX);
     }
 
     @Override
     protected void onActivityResult(int code, int res, Intent data) {
         super.onActivityResult(code, res, data);
-        if (code != REQ_XLSX || res != RESULT_OK || data == null || data.getData() == null) return;
+        if (res != RESULT_OK || data == null || data.getData() == null) return;
+        if (resultatFichier(code, data.getData())) return;
+        if (code != REQ_XLSX) return;
         final Uri uri = data.getData();
         final Analyzer.Result r = result;
         final long[] range = exportRange;
@@ -5934,6 +6372,8 @@ public class MainActivity extends Activity {
         final long maintenant = System.currentTimeMillis();
         final Soldes.Releve rvExport = toutes ? null : computeSoldes(range[0], range[1]);
         final Analyse.Rapport anExport = toutes || !actif(Modules.ANALYSE) || result == null ? null : analyse();
+        final Store.ModeleExport modele = toutes ? null : modeleChoisi();
+        final String nomCaisse = Cloud.caisseNom(this);
         notice("Préparation du rapport Excel…", 0);
         io.execute(() -> {
             String msg;
@@ -5944,6 +6384,7 @@ public class MainActivity extends Activity {
                 if (payant) debit = Cloud.payerExport(this, nb, label);
                 // 2. Écriture du fichier.
                 byte[] xlsx = toutes ? Exporter.consolide(vue, label, System.currentTimeMillis())
+                        : modele != null ? Modele.remplir(modele.octets(), Modele.donnees(b, rvExport, label, nomCaisse, maintenant))
                         : Exporter.xlsx(r, b, range[0], range[1], label, maintenant,
                                 Finances.tresorerie(r, rvExport.comptes.contains(Soldes.ESPECES) ? rvExport.cloture.get(Soldes.ESPECES) : null,
                                         Store.get(this).avoirs(), range[1]), Store.get(this).budgets(),
@@ -5951,7 +6392,7 @@ public class MainActivity extends Activity {
                 try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                     os.write(xlsx);
                 }
-                msg = "Rapport Excel enregistré · " + label + ".";
+                msg = (modele != null ? "Fichier « " + modele.nom + " » enregistré · " : "Rapport Excel enregistré · ") + label + ".";
                 if (debit != null) {
                     if (debit.inclus) msg += " Inclus avec Finances & budgets.";
                     else if (debit.offert) msg += " Export offert.";

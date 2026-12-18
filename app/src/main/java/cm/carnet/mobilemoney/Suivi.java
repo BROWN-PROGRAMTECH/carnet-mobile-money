@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Suivi de l'argent (version 0.10) : d'où vient l'argent et ce qu'on en a fait.
+ * Suivi de l'argent : d'où vient l'argent et ce qu'on en a fait.
  *  - Une source est une opération qui apporte ou sort de l'argent à suivre : un salaire ou toute autre entrée,
  *    un retrait, un transfert.
  *  - Ses utilisations : les dépenses payées avec cet argent (saisies en mode SUIVI, avec la catégorie de chacune)

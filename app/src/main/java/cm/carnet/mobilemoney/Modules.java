@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Applications à la carte (version 0.11), comme les applications d'Odoo.
+ * Applications à la carte, comme les applications d'Odoo.
  * Base gratuite pour tous : lecture des SMS (OM, MoMo, banques), journal, classement, entrées et dépenses par
  * catégorie, soldes, sauvegarde. Les autres applications s'activent une à une (ou par pack), 14 jours d'essai puis
  * abonnement mensuel prélevé sur le porte-monnaie. Non renouvelée : lecture seule, rien n'est perdu.
@@ -27,7 +27,7 @@ public final class Modules {
         public String code, nom, description = "";
         /** Prix catalogue et prix pour ce compte (Multi-téléphones : par téléphone en plus), FCFA par mois. */
         public long prix, prixCompte;
-        /** Version 0.14 : prix sans promotion, nom de la promotion appliquée (ou null), formule annuelle (0 = aucune). */
+        /** Prix sans promotion, nom de la promotion appliquée (ou null), formule annuelle (0 = aucune). */
         public long prixNormal, prixAnnuel, prixAnnuelCompte;
         public String promo;
 
@@ -52,11 +52,11 @@ public final class Modules {
         public String code;
         public long fin;
         public boolean renouveler, essai, essaiUtilise, offert;
-        /** "mois" ou "an" (version 0.14). */
+        /** "mois" ou "an". */
         public String periode = "mois";
     }
 
-    /** Promotion ouverte pour ce compte (version 0.14). */
+    /** Promotion ouverte pour ce compte. */
     public static final class Promo {
         public String nom, description = "", type;
         public long valeur, seuil, fin;

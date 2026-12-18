@@ -281,7 +281,7 @@ function comptes(){
       <td class="num ${c.solde<0?"bad":""}"><b>${fcfa(c.solde)}</b>${c.recharges_en_attente?`<div>${tag("en_attente")}</div>`:""}</td>
       <td class="num">${c.exports}${c.offerts_utilises?`<div class="muted" style="font-size:12px">dont ${c.offerts_utilises} offert</div>`:""}</td>
       <td class="num">${fcfa(c.depense)}</td><td>${d(c.dernier_export)}</td><td>${ago(c.dernier_sync)}</td><td>${esc(c.note||"")}</td>
-      <td><div class="actions"><button class="b" data-crediter="${c.user_id}">Créditer</button><button class="b" data-modifier="${c.user_id}">Modifier</button><button class="b" data-offrir="${c.user_id}">Offrir</button></div></td></tr>`).join("") || `<tr><td colspan="8" class="empty">Aucun compte.</td></tr>`}
+      <td><div class="actions"><button class="b" data-crediter="${c.user_id}">Créditer</button><button class="b" data-modifier="${c.user_id}">Modifier</button><button class="b" data-offrir="${c.user_id}">Offrir</button><button class="b" data-code="${c.user_id}">Code secret</button></div></td></tr>`).join("") || `<tr><td colspan="8" class="empty">Aucun compte.</td></tr>`}
     </tbody></table></div>`;
 }
 
@@ -435,6 +435,7 @@ function bind(){
   document.querySelectorAll("[data-modifier]").forEach(b=>b.onclick=()=>modifier(b.dataset.modifier));
   const sp=$("saveParams"); if(sp) sp.onclick=saveParams;
   document.querySelectorAll("[data-offrir]").forEach(b=>b.onclick=()=>offrir(b.dataset.offrir));
+  document.querySelectorAll("[data-code]").forEach(b=>b.onclick=()=>reinitialiserCode(b.dataset.code));
   document.querySelectorAll("[data-regle]").forEach(b=>b.onclick=()=>act("admin_regle_ia", { p_id: b.dataset.regle, p_statut: b.dataset.statut },
     b.dataset.statut==="validee" ? "Règle validée : elle sert maintenant à tous les téléphones." : "Règle refusée."));
   document.querySelectorAll("[data-editmod]").forEach(b=>b.onclick=()=>editerModule(b.dataset.editmod));
@@ -565,6 +566,38 @@ function refuser(id){
   dialog(`<h3>Refuser cette recharge ?</h3><p class="mono">${esc(p.reference)} · ${fcfa(p.montant)}</p>
     <label for="motif">Motif (visible par le client dans son historique)</label><select id="motif"><option>ID introuvable dans l'historique</option><option>Montant différent du transfert reçu</option><option>Doublon</option><option>Autre</option></select>`,
     f => act("admin_refuser_recharge", { p_id: id, p_motif: f.querySelector("#motif").value }, "Recharge refusée."), "Refuser", true);
+}
+// Réinitialisation du code secret : fonction Edge « admin-compte » (seule la clé de service change un mot de passe).
+async function fonction(nom, corps){
+  if (demo) return { ok: true, code: "K7RM4QXP", telephone: "690112233" };
+  const { data: s } = await sb.auth.getSession();
+  const url = (SUPABASE_URL || config().url).replace(/\/+$/,"") + "/functions/v1/" + nom;
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (s.session?.access_token||""),
+    "apikey": SUPABASE_KEY || config().key }, body: JSON.stringify(corps) });
+  const b = await r.json().catch(()=>({}));
+  if (!r.ok || b.erreur) throw new Error(b.erreur || ("Erreur du serveur (" + r.status + ")."));
+  return b;
+}
+function reinitialiserCode(uid){
+  const c = cache.comptes.find(x=>x.user_id===uid);
+  dialog(`<h3>Réinitialiser le code secret de ${tel(c.telephone)} ?</h3>
+    <p class="muted">Un code provisoire de 8 caractères remplace l'ancien. Le client se connecte avec, puis l'application lui demande de choisir son propre code. Ses données ne changent pas ; ses téléphones déjà connectés le restent.</p>
+    <div class="msg err" style="margin-top:8px">Avant de continuer, vérifiez que c'est bien le titulaire : il vous appelle depuis le ${tel(c.telephone)}, ou vous le rappelez sur ce numéro. Ne donnez jamais le code à quelqu'un d'autre.</div>`,
+    async () => {
+      const r = await fonction("admin-compte", { action: "reinitialiser_code", user_id: uid });
+      setTimeout(() => montrerCode(c, r.code), 0);
+    }, "Réinitialiser", true);
+}
+function montrerCode(c, code){
+  const form = $("dlgForm");
+  form.innerHTML = `<h3>Code provisoire de ${tel(c.telephone)}</h3>
+    <p class="muted">Donnez-le au client (appel ou message à ce numéro). Il ne sera plus affiché après fermeture.</p>
+    <div style="font:700 30px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;text-align:center;padding:14px;margin:10px 0;border:1px dashed var(--line);border-radius:10px;user-select:all" id="codeProv">${esc(code)}</div>
+    <p class="muted" style="font-size:12px">Dans l'application : Compte → numéro ${esc(c.telephone||"")} → ce code → « Me connecter », puis choisir un nouveau code.${demo ? " (Démonstration : aucun code n'a été changé.)" : ""}</p>
+    <div class="actions"><button class="b" type="button" id="copierCode">Copier</button><button class="b p" value="cancel" formnovalidate>Fermer</button></div>`;
+  $("copierCode").onclick = async () => { try { await navigator.clipboard.writeText(code); $("copierCode").textContent = "Copié"; } catch(e){ const r=document.createRange(); r.selectNodeContents($("codeProv")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); } };
+  if (!$("dlg").open) $("dlg").showModal();
+  flash(demo ? "Démonstration : code non modifié." : "Code secret de " + (c.telephone||"") + " réinitialisé.");
 }
 function offrir(uid){
   const c = cache.comptes.find(x=>x.user_id===uid);

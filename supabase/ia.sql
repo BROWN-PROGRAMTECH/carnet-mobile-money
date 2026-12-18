@@ -1,8 +1,8 @@
--- Carnet Mobile Money · version 0.13 : agent IA.
+-- Carnet Mobile Money · agent IA.
 -- À exécuter UNE fois dans Supabase → SQL Editor, après alertes.sql. Peut être relancé sans danger.
 --
 --  - Lecture des SMS inconnus (gratuite pour tous, 100 par mois et par compte) : le téléphone envoie le SMS masqué
---    (numéros, noms, ID remplacés) à la fonction Edge « ia », qui demande à Claude (Anthropic) une règle de lecture,
+--    (numéros, noms, ID remplacés) à la fonction Edge « ia », qui demande une règle de lecture au modèle d'IA,
 --    la vérifie sur l'exemple et l'enregistre ici « proposée ». Elle sert tout de suite au compte qui l'a demandée ;
 --    validée par le superadmin, elle sert à tous les téléphones.
 --  - Application « Assistant IA » (500 FCFA/mois, 300 questions par mois) : classement automatique des contacts

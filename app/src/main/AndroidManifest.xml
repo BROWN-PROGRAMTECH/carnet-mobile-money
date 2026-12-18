@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Sauvegarde en ligne (version 0.4) : uniquement vers le projet Supabase configuré, après connexion à un compte. -->
+    <!-- Sauvegarde en ligne : uniquement vers le projet Supabase configuré, après connexion à un compte. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

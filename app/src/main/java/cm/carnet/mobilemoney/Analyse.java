@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.function.BiFunction;
 
 /**
- * Application « Analyse » (version 0.16) : évolution sur 12 mois, analyse des ventes et des dépenses, prévisions et
+ * Application « Analyse » : évolution sur 12 mois, analyse des ventes et des dépenses, prévisions et
  * alertes, budgets proposés d'après les dépenses habituelles et suivi de leur utilisation.
  * Tout est calculé sur le téléphone à partir des opérations classées. Montants en centimes.
  * Classe Java pure, testable sur ordinateur.

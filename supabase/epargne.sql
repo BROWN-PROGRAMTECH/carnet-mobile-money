@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.17 : épargne et tontines (gratuites, dans la base).
+-- Carnet Mobile Money · épargne et tontines (gratuites, dans la base).
 -- À exécuter UNE fois dans Supabase → SQL Editor, après analyse.sql. Peut être relancé sans danger.
 -- Sauvegarde des objectifs d'épargne, des tontines et de leurs versements, communs au compte (tous les téléphones).
 -- Montants en centimes ; annule = 1 : supprimé (gardé pour la synchronisation) ; membres : un nom par ligne.

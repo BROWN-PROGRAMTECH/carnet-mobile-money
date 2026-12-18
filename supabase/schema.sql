@@ -1,4 +1,4 @@
--- Carnet Mobile Money : base de sauvegarde en ligne (version 0.4)
+-- Carnet Mobile Money : base de sauvegarde en ligne
 -- À exécuter une seule fois dans Supabase : SQL Editor → New query → coller tout ce fichier → Run.
 -- Chaque utilisateur ne voit et ne modifie que ses propres lignes (règles d'accès par ligne, RLS).
 -- Les montants sont en centimes de FCFA ; les dates (date, maj, cloture_at…) en millisecondes depuis 1970.

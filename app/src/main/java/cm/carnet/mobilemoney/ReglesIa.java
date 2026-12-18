@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 /**
- * Règles de lecture proposées par l'assistant IA (version 0.13), pour les SMS que les règles fournies ne savent pas lire.
+ * Règles de lecture proposées par l'assistant IA, pour les SMS que les règles fournies ne savent pas lire.
  * Une règle est écrite sur le texte normalisé du SMS (sans accents, espaces simplifiés) :
  *  - signature : expression qui doit se trouver dans le SMS (insensible à la casse) ;
  *  - montant, solde, frais : expressions dont le premier groupe capture le nombre ;

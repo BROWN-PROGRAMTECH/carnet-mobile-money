@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Soldes sur une période (version 0.15) : ouverture, clôture, et solde de chaque compte (Orange Money, MTN MoMo,
+ * Soldes sur une période : ouverture, clôture, et solde de chaque compte (Orange Money, MTN MoMo,
  * banques, espèces) avec leur total après chaque opération, dans l'ordre où elles ont eu lieu.
  * Comptes électroniques : solde lu ou reconstitué d'après les SMS. Espèces : fond de caisse ou dernier comptage,
  * puis mouvements saisis (et opérations clients en mode agent) ; un comptage remet le solde au montant compté.

@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Recharge du porte-monnaie en un geste (version 0.10) :
+ * Recharge du porte-monnaie en un geste :
  *  1. le client choisit l'opérateur et le montant, l'application ouvre le menu de l'opérateur (code USSD) ;
  *  2. le client paie avec son code secret, que l'application ne voit jamais ;
  *  3. le SMS de l'opérateur arrive : l'application y retrouve le transfert (même opérateur, même montant,

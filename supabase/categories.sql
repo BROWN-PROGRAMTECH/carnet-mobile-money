@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.9.1 : catégories créées par l'utilisateur, communes à tout le compte.
+-- Carnet Mobile Money · catégories créées par l'utilisateur, communes à tout le compte.
 -- À exécuter UNE fois dans Supabase → SQL Editor, après finances.sql. Peut être relancé sans danger.
 --
 -- code : « RECETTE_P… » (entrée, résultat +), « CHARGE_P… » (sortie rangée sous Charges, résultat −, budget possible),

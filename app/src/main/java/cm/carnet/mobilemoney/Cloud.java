@@ -27,7 +27,7 @@ import java.util.UUID;
 public final class Cloud {
     private Cloud() {}
 
-    public static final String VERSION_APP = "0.17";
+    public static final String VERSION_APP = "0.19";
     private static final String DOMAIN = "@carnet-mm.app";
     private static final int PAGE = 1000, BATCH = 500;
 
@@ -127,9 +127,46 @@ public final class Cloud {
                 .putString("access_token", access)
                 .putString("refresh_token", refresh)
                 .putLong("expires_at", System.currentTimeMillis() + expiresIn * 1000L);
-        if (user != null) e.putString("user_id", user.getString("id"));
+        if (user != null) {
+            e.putString("user_id", user.getString("id"));
+            JSONObject meta = user.optJSONObject("user_metadata");
+            e.putBoolean("code_provisoire", meta != null && meta.optBoolean("code_provisoire", false));
+        }
         if (phone9 != null) e.putString("phone", phone9);
         e.apply();
+    }
+
+    /** Connecté avec un code provisoire donné par le service client : un nouveau code doit être choisi. */
+    public static boolean codeProvisoire(Context c) {
+        return loggedIn(c) && prefs(c).getBoolean("code_provisoire", false);
+    }
+
+    /**
+     * Change le code secret du compte. L'ancien code est vérifié par une connexion (il peut être le code provisoire) ;
+     * le marqueur « code provisoire » est retiré.
+     */
+    public static void changerCode(Context c, String ancien, String nouveau) throws CloudException {
+        String p9 = phone(c);
+        if (p9.isEmpty()) throw new CloudException("Connectez-vous d'abord.");
+        if (nouveau.length() < 6) throw new CloudException("Le nouveau code doit faire au moins 6 caractères.");
+        if (nouveau.equals(ancien)) throw new CloudException("Choisissez un code différent de l'ancien.");
+        try {
+            signIn(c, p9, ancien);
+        } catch (CloudException e) {
+            if (e.getMessage() != null && e.getMessage().startsWith("Numéro ou code secret incorrect")) throw new CloudException("Code actuel incorrect.");
+            throw e;
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("password", nouveau);
+            body.put("data", new JSONObject().put("code_provisoire", false));
+            http("PUT", "/auth/v1/user", body.toString(), token(c), null);
+            prefs(c).edit().putBoolean("code_provisoire", false).apply();
+        } catch (CloudException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new CloudException("Réponse inattendue du serveur : " + e.getMessage());
+        }
     }
 
     /** Jeton d'accès valide, renouvelé si besoin. */
@@ -182,7 +219,7 @@ public final class Cloud {
             }
             migrerOrigine(c, tok, st);
             // Classements à envoyer : seulement ceux des opérations de ce téléphone (un compte utilisé sur plusieurs
-            // téléphones avant la version 0.8 a pu recevoir ceux des autres).
+            // téléphones a pu recevoir ceux des autres avec une ancienne version).
             java.util.Set<String> mesCles = null;
 
             for (Store.Spec s : Store.SYNC) {
@@ -258,7 +295,7 @@ public final class Cloud {
                     if (rows.size() < BATCH) break;
                 }
               } catch (CloudException e) {
-                // Tables ajoutées en 0.17 : si le serveur n'est pas encore à jour, le reste de la sauvegarde continue.
+                // Tables récentes : si le serveur n'est pas encore à jour, le reste de la sauvegarde continue.
                 if (!TABLES_RECENTES.contains(s.table)) throw e;
               }
             }
@@ -289,7 +326,7 @@ public final class Cloud {
 // ---------- Caisses (un compte, plusieurs téléphones) ----------
 
     /** Tables dont les lignes appartiennent à une caisse ; les règles par contact restent communes au compte. */
-    private static final java.util.Set<String> TABLES_RECENTES = new java.util.HashSet<>(java.util.Arrays.asList("projet_epargne", "versement_epargne"));
+    private static final java.util.Set<String> TABLES_RECENTES = new java.util.HashSet<>(java.util.Arrays.asList("projet_epargne", "versement_epargne", "modele_export"));
     private static final java.util.Set<String> PAR_CAISSE = new java.util.HashSet<>(java.util.Arrays.asList("sms", "classement", "saisie", "jour", "budget", "avoir", "suivi"));
     /** Tables dont la clé locale (« AAAA-MM-JJ », poste, identifiant) devient « caisse|clé » sur le serveur. */
     private static final java.util.Set<String> CLE_PAR_CAISSE = new java.util.HashSet<>(java.util.Arrays.asList("jour", "budget", "avoir"));
@@ -572,7 +609,7 @@ public final class Cloud {
         public String numeroOm = "", numeroMomo = "", marchand = "", ussdOm = "#150#", ussdMomo = "*126#";
         /** Ce compte est le superadmin : son téléphone transmet les transferts reçus pour la validation automatique. */
         public boolean admin;
-        /** Export Excel inclus avec l'application Finances & budgets (version 0.11). */
+        /** Export Excel inclus avec l'application Finances & budgets. */
         public boolean exportsInclus;
         public JSONArray historique = new JSONArray();
 
@@ -770,7 +807,7 @@ public final class Cloud {
     }
 
     
-    // ---------- Applications (0.11) ----------
+    // ---------- Applications ----------
 
     /** État des applications, lu au dernier contact avec le serveur (vide si jamais lu). */
     public static Modules.Etat modules(Context ctx) {
@@ -934,7 +971,7 @@ public final class Cloud {
         SmsReceiver.notify(c, "Applications", msg);
     }
 
-    // ---------- Agent IA (0.13) ----------
+    // ---------- Agent IA ----------
 
     private static JSONObject appelIa(Context c, String tok, JSONObject body) throws Exception {
         String r = http("POST", "/functions/v1/ia", body.toString(), tok, null).trim();
@@ -1089,7 +1126,7 @@ public final class Cloud {
         }
     }
 
-    // ---------- Alertes WhatsApp (0.12) ----------
+    // ---------- Alertes WhatsApp ----------
 
     /** Réglages, destinataires et derniers envois, lus au dernier contact (JSON de mes_alertes, ou null). */
     public static JSONObject alertesEtat(Context ctx) {
@@ -1266,7 +1303,7 @@ public final class Cloud {
         }
     }
 
-    // ---------- Recharge automatique (0.10) ----------
+    // ---------- Recharge automatique ----------
 
     /** Recharge payée en attente de son SMS (null si aucune). */
     public static Recharges.Attente rechargeAttente(Context ctx) {
@@ -1481,6 +1518,7 @@ public final class Cloud {
         String low = raw.toLowerCase();
         if (low.contains("invalid login credentials")) return "Numéro ou code secret incorrect.";
         if (low.contains("already registered") || low.contains("already exists")) return "Un compte existe déjà avec ce numéro : touchez « Me connecter ».";
+        if (low.contains("should be different")) return "Choisissez un code différent de l'ancien.";
         if (low.contains("at least 6") || low.contains("password should")) return "Le code secret doit faire au moins 6 caractères.";
         if (low.contains("email not confirmed")) return "Compte non confirmé. Dans Supabase, désactivez « Confirm email » (Authentication → Sign In / Providers → Email).";
         if (low.contains("signups not allowed") || low.contains("signup") && low.contains("disabled")) return "Les inscriptions sont désactivées dans Supabase (Authentication → Sign In / Providers).";

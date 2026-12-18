@@ -85,7 +85,7 @@ public final class SmsParser {
         public boolean auto = false;
         /** Numéro Orange Money du titulaire (9 chiffres), saisi ou détecté. Sert au sens des transferts. */
         public String ownerOm = "";
-        /** Règles proposées par l'assistant IA pour les SMS que les règles fournies ne savent pas lire (0.13). */
+        /** Règles proposées par l'assistant IA pour les SMS que les règles fournies ne savent pas lire. */
         public final List<ReglesIa.Regle> reglesIa = new ArrayList<>();
 
         public static Config of(String om, String momo, boolean auto) {
