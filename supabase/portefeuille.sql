@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.6 : porte-monnaie prépayé et paiement à l'export Excel.
+-- Carnet Mobile Money · porte-monnaie prépayé et paiement à l'export Excel.
 -- À exécuter UNE fois dans Supabase → SQL Editor, après schema.sql. Peut être relancé sans danger.
 --
 -- Principe :

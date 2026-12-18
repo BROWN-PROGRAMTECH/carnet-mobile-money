@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Ce que l'assistant IA voit de vos chiffres (version 0.13) : des totaux, jamais les SMS.
+ * Ce que l'assistant IA voit de vos chiffres : des totaux, jamais les SMS.
  * Les personnes (clients, dettes) sont remplacées par « Client 1 », « Personne 2 »… ; la correspondance reste sur le
  * téléphone et sert à remettre les vrais noms dans la réponse. Classe Java pure, testable sur ordinateur.
  */

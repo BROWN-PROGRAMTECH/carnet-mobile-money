@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.11 : applications (modules) à la carte, abonnement mensuel.
+-- Carnet Mobile Money · applications (modules) à la carte, abonnement mensuel.
 -- À exécuter UNE fois dans Supabase → SQL Editor, après suivi.sql. Peut être relancé sans danger.
 --
 -- Base gratuite pour tous : lecture des SMS (OM, MoMo, banques), journal, classement, entrées et dépenses par

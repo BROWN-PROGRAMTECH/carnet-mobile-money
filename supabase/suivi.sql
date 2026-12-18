@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.10 : paiement en un geste, validation automatique des recharges,
+-- Carnet Mobile Money · paiement en un geste, validation automatique des recharges,
 -- suivi de l'argent (retraits répartis, salaire ou argent reçu suivi jusqu'à la dernière dépense),
 -- dettes et créances par personne.
 -- À exécuter UNE fois dans Supabase → SQL Editor, après categories.sql. Peut être relancé sans danger.

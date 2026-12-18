@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.12 : application « Alertes WhatsApp ».
+-- Carnet Mobile Money · application « Alertes WhatsApp ».
 -- À exécuter UNE fois dans Supabase → SQL Editor, après modules.sql. Peut être relancé sans danger.
 --
 -- Le téléphone de chaque caisse prépare ses alertes (bilan du soir, écart de caisse, SMS manquant, solde bas,

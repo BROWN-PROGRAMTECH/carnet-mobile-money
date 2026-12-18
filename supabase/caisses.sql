@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.8 : un compte, plusieurs téléphones, une caisse par téléphone.
+-- Carnet Mobile Money · un compte, plusieurs téléphones, une caisse par téléphone.
 -- À exécuter UNE fois dans Supabase → SQL Editor, après schema.sql et portefeuille.sql. Peut être relancé sans danger.
 --
 -- Principe :

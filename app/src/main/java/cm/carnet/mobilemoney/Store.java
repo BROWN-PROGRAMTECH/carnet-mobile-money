@@ -27,7 +27,7 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     private Store(Context ctx) {
-        super(ctx, "carnet.db", null, 10);
+        super(ctx, "carnet.db", null, 11);
     }
 
     @Override
@@ -55,10 +55,11 @@ public final class Store extends SQLiteOpenHelper {
         if (oldV < 8) createCategoriesPerso(db);
         if (oldV < 9) upgradeTo9(db);
         if (oldV < 10) upgradeTo10(db);
+        if (oldV < 11) upgradeTo11(db);
     }
 
     /**
-     * Version 9 (0.10) : suivi de l'argent et dettes / créances.
+     * Version 9 : suivi de l'argent et dettes / créances.
      *  - saisie.source : argent qui a payé la dépense (mode SUIVI) ;
      *  - suivi : opération rattachée à l'argent qui l'a payée (cle = source : source suivie) ;
      *  - engagement : mouvements de dettes et de créances par personne, communs au compte.
@@ -70,12 +71,56 @@ public final class Store extends SQLiteOpenHelper {
                 + " montant INTEGER, date INTEGER, echeance INTEGER, motif TEXT, cle TEXT, annule INTEGER DEFAULT 0, maj INTEGER)");
     }
 
-    /** Version 10 (0.17) : épargne et tontines, communes au compte. */
+    /** Version 10 : épargne et tontines, communes au compte. */
     private static void upgradeTo10(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE IF NOT EXISTS projet_epargne (id TEXT PRIMARY KEY, type TEXT, nom TEXT, montant INTEGER, frequence TEXT,"
                 + " debut INTEGER, fin INTEGER, membres TEXT, moi INTEGER, annule INTEGER DEFAULT 0, maj INTEGER)");
         db.execSQL("CREATE TABLE IF NOT EXISTS versement_epargne (id TEXT PRIMARY KEY, projet TEXT, date INTEGER, montant INTEGER, sens INTEGER,"
                 + " membre INTEGER, seance INTEGER, cle TEXT, motif TEXT, annule INTEGER DEFAULT 0, maj INTEGER)");
+    }
+
+    /** Version 11 : modèles d'export Excel de l'utilisateur, communs au compte (fichier en base64). */
+    private static void upgradeTo11(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS modele_export (id TEXT PRIMARY KEY, nom TEXT, fichier TEXT, annule INTEGER DEFAULT 0, maj INTEGER)");
+    }
+
+    public static final class ModeleExport {
+        public String id, nom = "", fichier = "";
+        public boolean annule;
+        public long maj;
+
+        public byte[] octets() {
+            return java.util.Base64.getDecoder().decode(fichier);
+        }
+    }
+
+    public List<ModeleExport> modeles() {
+        List<ModeleExport> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().query("modele_export", new String[] {"id", "nom", "fichier", "annule", "maj"}, null, null, null, null, "nom");
+        try {
+            while (c.moveToNext()) {
+                ModeleExport m = new ModeleExport();
+                m.id = c.getString(0);
+                m.nom = c.isNull(1) ? "" : c.getString(1);
+                m.fichier = c.isNull(2) ? "" : c.getString(2);
+                m.annule = !c.isNull(3) && c.getInt(3) != 0;
+                m.maj = c.isNull(4) ? 0 : c.getLong(4);
+                if (!m.annule) out.add(m);
+            }
+        } finally {
+            c.close();
+        }
+        return out;
+    }
+
+    public void setModele(ModeleExport m) {
+        ContentValues v = new ContentValues();
+        v.put("id", m.id);
+        v.put("nom", m.nom);
+        v.put("fichier", m.annule ? "" : m.fichier);
+        v.put("annule", m.annule ? 1 : 0);
+        v.put("maj", System.currentTimeMillis());
+        getWritableDatabase().insertWithOnConflict("modele_export", null, v, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
     // ---------- Épargne et tontines ----------
@@ -339,7 +384,7 @@ public final class Store extends SQLiteOpenHelper {
 
     /**
      * Version 6 (caisses) : origine de chaque SMS. « ici » = lu dans la messagerie de ce téléphone (ou de sa caisse),
-     * « autre » = reçu d'un autre téléphone du même compte avant la version 0.8, mis de côté (jamais effacé).
+     * « autre » = reçu d'un autre téléphone du même compte par une ancienne version, mis de côté (jamais effacé).
      * NULL = pas encore vérifié : compté normalement tant que la vérification n'a pas eu lieu.
      */
     private static void upgradeTo6(SQLiteDatabase db) {
@@ -347,7 +392,7 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     /** Filtre SQL des SMS de ce téléphone. */
-    /** SMS de ce téléphone : ni mis de côté (« autre »), ni écartés comme faux paiement (« faux », version 0.17). */
+    /** SMS de ce téléphone : ni mis de côté (« autre »), ni écartés comme faux paiement (« faux »). */
     private static final String ICI = "(origine IS NULL OR origine NOT IN ('autre', 'faux'))";
 
     /** Écarte un faux SMS de paiement : il ne compte plus nulle part et n'est jamais envoyé en sauvegarde. */
@@ -414,7 +459,7 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     /**
-     * Vérification unique (version 0.8) : les SMS présents dans la messagerie de ce téléphone sont à lui ;
+     * Vérification unique : les SMS présents dans la messagerie de ce téléphone sont à lui ;
      * les autres SMS pas encore vérifiés venaient d'un autre téléphone du compte et sont mis de côté.
      * Renvoie le nombre de SMS mis de côté.
      */
@@ -472,7 +517,7 @@ public final class Store extends SQLiteOpenHelper {
     /** Signature des données (nombre et dernière modification) : sert à savoir si les résumés sont à recalculer. */
     public String signature() {
         StringBuilder b = new StringBuilder();
-        for (String t : new String[] {"sms", "classement", "regle", "saisie", "jour", "budget", "avoir", "categorie_perso", "suivi", "engagement", "projet_epargne", "versement_epargne"}) {
+        for (String t : new String[] {"sms", "classement", "regle", "saisie", "jour", "budget", "avoir", "categorie_perso", "suivi", "engagement", "projet_epargne", "versement_epargne", "modele_export"}) {
             Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*), MAX(maj) FROM " + t, null);
             try {
                 if (c.moveToFirst()) b.append(c.getLong(0)).append(':').append(c.isNull(1) ? 0 : c.getLong(1)).append('|');
@@ -741,6 +786,7 @@ public final class Store extends SQLiteOpenHelper {
             new Spec("engagement", "id", false, "id", "tiers", "numero", "type", "sens:n", "montant:n", "date:n", "echeance:n", "motif", "cle",
                     "annule:n", "maj:n"),
             new Spec("projet_epargne", "id", false, "id", "type", "nom", "montant:n", "frequence", "debut:n", "fin:n", "membres", "moi:n", "annule:n", "maj:n"),
+            new Spec("modele_export", "id", false, "id", "nom", "fichier", "annule:n", "maj:n"),
             new Spec("versement_epargne", "id", false, "id", "projet", "date:n", "montant:n", "sens:n", "membre:n", "seance:n", "cle", "motif", "annule:n", "maj:n"),
     };
 
@@ -785,7 +831,7 @@ public final class Store extends SQLiteOpenHelper {
         }
         if (key == null) return;
         SQLiteDatabase db = getWritableDatabase();
-        // Depuis la version 0.8, le téléphone ne reçoit que les SMS de sa propre caisse.
+        // Le téléphone ne reçoit que les SMS de sa propre caisse.
         if ("sms".equals(s.table)) v.put("origine", "ici");
         if (s.immutable) {
             if (db.insertWithOnConflict(s.table, null, v, SQLiteDatabase.CONFLICT_IGNORE) == -1 && "sms".equals(s.table)) {

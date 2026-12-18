@@ -1,4 +1,4 @@
--- Carnet Mobile Money · version 0.16 : application « Analyse ».
+-- Carnet Mobile Money · application « Analyse ».
 -- À exécuter UNE fois dans Supabase → SQL Editor, après promotions.sql. Peut être relancé sans danger.
 -- Les analyses sont calculées sur le téléphone : le serveur ne gère que l'abonnement (300 FCFA/mois, 14 jours d'essai),
 -- et l'application est ajoutée au Pack Commerçant et au Pack Entreprise.

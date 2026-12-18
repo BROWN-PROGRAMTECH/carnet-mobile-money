@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Dettes et créances par personne (version 0.10), communes à tout le compte.
+ * Dettes et créances par personne, communes à tout le compte.
  *  - Créance (on me doit) : augmente avec un prêt accordé, diminue avec un remboursement reçu.
  *  - Dette (je dois)      : augmente avec un emprunt reçu, diminue avec un remboursement versé.
  * Chaque mouvement vient d'une opération classée (SMS, espèces, part d'un retrait) ou d'une saisie à la main

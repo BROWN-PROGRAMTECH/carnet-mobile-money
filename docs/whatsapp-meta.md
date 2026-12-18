@@ -1,4 +1,4 @@
-# Activer l'envoi WhatsApp (compte Meta) · Carnet Mobile Money 0.12
+# Activer l'envoi WhatsApp (compte Meta) · Carnet Mobile Money
 
 À faire une seule fois par le superadmin. Tant que ce n'est pas fait, les alertes attendent puis expirent au bout de 24 heures.
 

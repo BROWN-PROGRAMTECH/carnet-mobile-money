@@ -40,7 +40,7 @@ public final class Finances {
     }
 
     /**
-     * Trésorerie à la fin d'une période (version 0.15) : soldes lus jusqu'à « to », espèces à cette date (null : inconnues).
+     * Trésorerie à la fin d'une période : soldes lus jusqu'à « to », espèces à cette date (null : inconnues).
      * Les autres avoirs saisis gardent leur dernière valeur.
      */
     public static Tresorerie tresorerie(Analyzer.Result r, Long especes, List<Store.Avoir> avoirs, long to) {

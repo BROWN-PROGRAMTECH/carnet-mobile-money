@@ -45,19 +45,19 @@ public final class Exporter {
         return xlsx(r, bilan, from, to, periodLabel, now, tresorerie, budgets, null);
     }
 
-    /** Avec, en plus, les dettes et créances par personne (version 0.10). */
+    /** Avec, en plus, les dettes et créances par personne. */
     public static byte[] xlsx(Analyzer.Result r, Caisse.Bilan bilan, long from, long to, String periodLabel, long now,
                               Finances.Tresorerie tresorerie, Map<String, Long> budgets, Dettes.Bilan dettes) throws IOException {
         return xlsx(r, bilan, from, to, periodLabel, now, tresorerie, budgets, dettes, null);
     }
 
-    /** Avec les soldes de la période (version 0.15) : une colonne par compte et le total après chaque opération. */
+    /** Avec les soldes de la période : une colonne par compte et le total après chaque opération. */
     public static byte[] xlsx(Analyzer.Result r, Caisse.Bilan bilan, long from, long to, String periodLabel, long now,
                               Finances.Tresorerie tresorerie, Map<String, Long> budgets, Dettes.Bilan dettes, Soldes.Releve rv) throws IOException {
         return xlsx(r, bilan, from, to, periodLabel, now, tresorerie, budgets, dettes, rv, null);
     }
 
-    /** Avec la feuille « Analyse » (version 0.16), si l'application Analyse est active. */
+    /** Avec la feuille « Analyse », si l'application Analyse est active. */
     public static byte[] xlsx(Analyzer.Result r, Caisse.Bilan bilan, long from, long to, String periodLabel, long now,
                               Finances.Tresorerie tresorerie, Map<String, Long> budgets, Dettes.Bilan dettes, Soldes.Releve rv,
                               Analyse.Rapport analyse) throws IOException {
@@ -244,7 +244,7 @@ public final class Exporter {
         s.row("Budget proposé", "Moyenne des dépenses des 3 derniers mois avec activité, arrondie aux 500 FCFA au-dessus.");
     }
 
-    /** Journal d'avant la version 0.15 : solde du compte de la ligne seulement. */
+    /** Journal simple (sans relevé des soldes) : solde du compte de la ligne seulement. */
     private static void journalSimple(XlsxWriter w, Caisse.Bilan bilan) {
         XlsxWriter.Sheet j = w.sheet("Journal de caisse", 17, 14, 20, 9, 13, 11, 14, 24, 12, 24, 16, 30, 36);
         j.row("Date", "Compte", "Type", "Sens", "Montant (FCFA)", "Frais (FCFA)", "Solde après (FCFA)", "Contrepartie", "Numéro",
@@ -263,7 +263,7 @@ public final class Exporter {
     }
 
     /**
-     * Journal de la période (version 0.15) : opérations SMS, espèces, fonds et comptages dans l'ordre, avec le solde
+     * Journal de la période : opérations SMS, espèces, fonds et comptages dans l'ordre, avec le solde
      * de chaque compte et le total après chaque ligne, encadrés par l'ouverture et la clôture.
      */
     private static void journalSoldes(XlsxWriter w, Soldes.Releve rv, Caisse.Bilan bilan) {

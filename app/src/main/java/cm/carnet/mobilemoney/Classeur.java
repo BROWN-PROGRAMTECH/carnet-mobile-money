@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Classement automatique (version 0.13, application « Assistant IA »).
+ * Classement automatique (application « Assistant IA »).
  * Apprend sur le téléphone, à partir des opérations déjà classées par l'utilisateur :
  *  - même contact (numéro, sinon nom) dans le même sens : indice fort ;
  *  - même type d'opération et même tranche de montant : indice moyen ;

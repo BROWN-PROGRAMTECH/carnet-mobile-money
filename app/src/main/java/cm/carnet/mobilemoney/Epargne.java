@@ -5,7 +5,7 @@ import java.util.Calendar;
 import java.util.List;
 
 /**
- * Épargne et tontines (version 0.17), gratuites dans la base.
+ * Épargne et tontines, gratuites dans la base.
  *  - Objectif d'épargne : un montant à atteindre (date facultative), des versements et des retraits.
  *  - Tontine : une cotisation fixe à chaque séance (semaine, quinzaine ou mois), des membres dans l'ordre du tour.
  *    À la séance n, c'est le tour du membre n (modulo le nombre de membres) de « bouffer ». On note ses cotisations,

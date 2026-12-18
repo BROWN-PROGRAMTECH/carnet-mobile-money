@@ -66,7 +66,7 @@ public class SmsReceiver extends BroadcastReceiver {
     }
 
     /**
-     * Version 0.17 : paiement reçu qui ne suit pas la chaîne des soldes (faux SMS niveau 2), puis float agent bas.
+     * Paiement reçu qui ne suit pas la chaîne des soldes (faux SMS niveau 2), puis float agent bas.
      * Le dernier solde connu de chaque compte est tenu ici à chaque SMS, et recalé par l'application sur le relevé complet.
      */
     static void verifierPaiement(Context ctx, Txn t) {

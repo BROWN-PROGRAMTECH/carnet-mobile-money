@@ -1,4 +1,4 @@
-// Carnet Mobile Money · version 0.12 : envoi des alertes WhatsApp (API WhatsApp Business Cloud de Meta).
+// Carnet Mobile Money · envoi des alertes WhatsApp (API WhatsApp Business Cloud de Meta).
 //
 // Appelée par l'application (jeton de l'utilisateur) :
 //   { "action": "envoyer" }                         → envoie les alertes en attente (toutes, les plus anciennes d'abord)

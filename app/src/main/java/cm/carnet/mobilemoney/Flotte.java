@@ -3,7 +3,7 @@ package cm.carnet.mobilemoney;
 import java.util.List;
 
 /**
- * Float d'un agent mobile money (version 0.17).
+ * Float d'un agent mobile money.
  * Un dépôt client consomme le float électronique (l'agent envoie de l'argent OM/MoMo et reçoit des espèces) ;
  * un retrait client consomme les espèces (l'agent reçoit de l'argent électronique et donne des espèces).
  * Seuil d'alerte : celui choisi par l'agent, sinon une journée moyenne (7 derniers jours).

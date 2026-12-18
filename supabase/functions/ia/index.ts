@@ -1,4 +1,4 @@
-// Carnet Mobile Money · version 0.13 : agent IA (Claude, d'Anthropic).
+// Carnet Mobile Money · agent IA : appels au modèle de langage du fournisseur d'IA.
 //
 // Appelée par l'application avec le jeton de l'utilisateur :
 //   { action: "lire_sms", operateur, texte }       → règle de lecture d'un SMS inconnu (texte déjà masqué)
@@ -6,8 +6,8 @@
 //   { action: "question", question, contexte, historique } → réponse en français sur ses chiffres
 // Les données personnelles sont masquées par le téléphone avant l'envoi (numéros, noms, ID → jetons).
 //
-// Secret à définir dans Supabase → Edge Functions → Secrets : ANTHROPIC_API_KEY (console.anthropic.com).
-// Facultatif : IA_MODELE (par défaut claude-haiku-5-5), IA_MODELE_QUESTION (par défaut le même).
+// Secret à définir dans Supabase → Edge Functions → Secrets : ANTHROPIC_API_KEY (clé du fournisseur d'IA).
+// Facultatif : IA_MODELE (modèle par défaut ci-dessous), IA_MODELE_QUESTION (par défaut le même).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -22,7 +22,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
-async function claude(modele: string, system: string, messages: { role: string; content: string }[], maxTokens: number) {
+async function appelerModele(modele: string, system: string, messages: { role: string; content: string }[], maxTokens: number) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": CLE, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
       if (texte.length < 15) return json({ erreur: "SMS trop court." }, 400);
       const { error: qe } = await admin.rpc("consommer_ia", { p_user: u.user.id, p_nature: "sms" });
       if (qe) return json({ erreur: qe.message }, 429);
-      const rep = extraireJson(await claude(MODELE, SYS_SMS, [{ role: "user", content: `Opérateur : ${op ?? "inconnu"}\nSMS : ${texte}` }], 800)) as Record<string, unknown>;
+      const rep = extraireJson(await appelerModele(MODELE, SYS_SMS, [{ role: "user", content: `Opérateur : ${op ?? "inconnu"}\nSMS : ${texte}` }], 800)) as Record<string, unknown>;
       if (!rep.comprend) return json({ comprend: false, explication: rep.explication ?? "Ce SMS n'est pas un mouvement d'argent." });
       // Vérification sur l'exemple : la règle doit reconnaître le SMS et en tirer un montant ou un solde.
       const sig = String(rep.signature ?? "");
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
       if (!ops.length) return json({ propositions: [] });
       const { error: qe } = await admin.rpc("consommer_ia", { p_user: u.user.id, p_nature: "question" });
       if (qe) return json({ erreur: qe.message }, 429);
-      const rep = extraireJson(await claude(MODELE, SYS_CLASSER, [{ role: "user", content:
+      const rep = extraireJson(await appelerModele(MODELE, SYS_CLASSER, [{ role: "user", content:
         "Catégories permises :\n" + JSON.stringify(cats) + "\n\nOpérations :\n" + JSON.stringify(ops) }], 2000));
       const codes = new Set(cats.map((c: { code: string }) => c.code));
       const props = (Array.isArray(rep) ? rep : []).filter((p: { categorie: string }) => codes.has(p.categorie));
@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
       const messages = [...histo, { role: "user", content: "Mes chiffres :\n" + String(b.contexte ?? "").slice(0, 12000) + "\n\nMa question : " + question }];
       // L'API demande des tours alternés commençant par l'utilisateur.
       while (messages.length && messages[0].role !== "user") messages.shift();
-      const reponse = await claude(MODELE_QUESTION, SYS_QUESTION, messages, 700);
+      const reponse = await appelerModele(MODELE_QUESTION, SYS_QUESTION, messages, 700);
       return json({ reponse, questions: q?.questions, quota: q?.quota });
     }
     return json({ erreur: "Action inconnue." }, 400);
